@@ -12,6 +12,11 @@ RECORD_SELECT = (
     "FROM records AS r JOIN categories AS c ON c.id = r.category_id"
 )
 
+INSERT_RECORD = (
+    "INSERT INTO records (code, title, category_id, value, status) "
+    "VALUES (?, ?, ?, ?, ?)"
+)
+
 
 class RepositoryError(Exception):
     """Базова помилка шару доступу до даних."""
@@ -100,7 +105,7 @@ def delete_category(category_id: int) -> None:
 
 
 def create_record(
-    code: str, title: str, category_id: int, value: int, status: str
+    code: str, title: str, category_id: int, value: int, status: str #приклад Pydantic 
 ) -> dict[str, Any]:
     """Додати запис і повернути його разом із category_name."""
     with closing(_connect()) as connection:
@@ -109,8 +114,7 @@ def create_record(
                 if not _category_exists(connection, category_id):
                     raise NotFoundError("Категорію не знайдено.")
                 cursor = connection.execute(
-                    "INSERT INTO records (code, title, category_id, value, status) "
-                    "VALUES (?, ?, ?, ?, ?)",
+                    INSERT_RECORD,
                     (code, title, category_id, value, status),
                 )
                 return _get_record(connection, cursor.lastrowid)
@@ -217,9 +221,7 @@ def create_records_bulk(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
                 new_ids: list[int] = []
                 for item in items:
                     cursor = connection.execute(
-                        "INSERT INTO records "
-                        "(code, title, category_id, value, status) "
-                        "VALUES (?, ?, ?, ?, ?)",
+                        INSERT_RECORD,
                         (
                             item["code"],
                             item["title"],

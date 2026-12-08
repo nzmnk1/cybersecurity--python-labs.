@@ -1,7 +1,6 @@
 """Маршрути категорій."""
 
 from fastapi import APIRouter, Path
-
 from labs.lab03 import repository
 from labs.lab03.schemas import CategoryCreate, CategoryRead
 

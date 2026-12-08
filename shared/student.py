@@ -1,3 +1,3 @@
 STUDENT_NAME = "Манько Назарій Тарасович"
 GROUP_NAME = "Кб-207"
-VARIANT_NUMBER = 19
+VARIANT_NUMBER = 4

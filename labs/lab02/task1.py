@@ -1,5 +1,5 @@
 """Завдання 1: модель користувача, безпечних сеансів та журналу аудиту."""
-
+#__init__ автоматично викликається кожен раз коли створюється новий екземпляр
 import hashlib
 import hmac
 import os
@@ -13,7 +13,6 @@ SALT_SIZE_BYTES = 16
 SESSION_TIMEOUT_SEC = 900
 
 EMAIL_RE = re.compile(r"[A-Za-z][A-Za-z0-9_]{2,63}@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+")
-
 ACTION_LOGIN_SUCCESS = "login_success"
 ACTION_LOGIN_FAILURE = "login_failure"
 ACTION_LOGOUT = "logout"
@@ -23,7 +22,6 @@ ALLOWED_ACTIONS = frozenset({ACTION_LOGIN_SUCCESS, ACTION_LOGIN_FAILURE, ACTION_
 def utc_now() -> datetime:
     """Поточний час UTC з часовим поясом (без неоднозначності локального часу)."""
     return datetime.now(timezone.utc)
-
 
 class User:
     """Користувач із безпечним зберіганням пароля (PBKDF2 + сіль)."""
@@ -48,18 +46,18 @@ class User:
         self.__password_salt = b""
         self.set_password(password)
 
-    @property
+    @property #повертає значення захищеного атрибута self_.email
     def email(self) -> str:
         """Електронна адреса користувача."""
         return self._email
 
-    @email.setter
+    @email.setter #перевіряє переданий email за шаблоном EMAIL_RE
     def email(self, value: str) -> None:
         if not isinstance(value, str) or EMAIL_RE.fullmatch(value) is None:
             raise ValueError(f"Невалідний email: {value!r}")
         self._email = value
 
-    @staticmethod
+     #декоратор, не потребує доступу до екземпляра класу
     def _derive_hash(password: str, salt: bytes) -> bytes:
         return hashlib.pbkdf2_hmac(
             "sha256", password.encode("utf-8"), salt, PBKDF2_ITERATIONS
@@ -69,10 +67,11 @@ class User:
         """Згенерувати нову сіль і зберегти хеш пароля (сам пароль не зберігається)."""
         if not isinstance(password, str) or not password:
             raise ValueError("Пароль має бути непорожнім рядком")
-        self.__password_salt = os.urandom(SALT_SIZE_BYTES)
+        self.__password_salt = os.urandom(SALT_SIZE_BYTES) #створює випадкові байти заданої довжини
         self.__password_hash = self._derive_hash(password, self.__password_salt)
+        #обчислення хешу за допомогою метода derive_hash
 
-    def check_password(self, password: str) -> bool:
+    def check_password(self, password: str) -> bool:#приймає введений пароль і повертає T F
         """Перевірити пароль порівнянням у постійному часі."""
         if not isinstance(password, str) or not password:
             return False
@@ -83,7 +82,7 @@ class User:
         """Вимкнути обліковий запис."""
         self.active = False
 
-    def __str__(self) -> str:
+    def __str__(self) -> str: #поліморфізм
         return (
             f"{type(self).__name__}(username={self.username!r}, "
             f"email={self.email!r}, role={self.role!r}, active={self.active})"
@@ -105,7 +104,7 @@ class Admin(User):
         # Нова множина для кожного об'єкта, не змінюваний типовий аргумент.
         self.permissions: set[str] = set(permissions) if permissions else set()
 
-    def grant_permission(self, permission: str) -> None:
+    def grant_permission(self, permission: str) -> None:#перевірка на передачу порожніх рядків
         """Додати дозвіл."""
         if not permission:
             raise ValueError("Дозвіл не може бути порожнім")
@@ -113,14 +112,14 @@ class Admin(User):
 
     def revoke_permission(self, permission: str) -> None:
         """Забрати дозвіл (якщо його не було, нічого не відбувається)."""
-        self.permissions.discard(permission)
+        self.permissions.discard(permission)#видаляє дозвіл із множини permissions
 
     def has_permission(self, permission: str) -> bool:
         """Чи є в адміністратора такий дозвіл."""
         return permission in self.permissions
 
     def __str__(self) -> str:
-        shown = ", ".join(sorted(self.permissions)) or "-"
+        shown = ", ".join(sorted(self.permissions)) or "-"#сортує дозволи за алфавітом
         return f"{super().__str__()} permissions=[{shown}]"
 
 
@@ -130,7 +129,7 @@ class Session:
     def __init__(self, ip: str) -> None:
         self.ip = ip
         self.login_time = utc_now()
-        self.last_activity = self.login_time
+        self.last_activity = self.login_time #при створенні сесії час останньої активності дорівнює її вхожу
 
     def touch(self) -> None:
         """Оновити час останньої активності."""
@@ -144,7 +143,7 @@ class Session:
         return idle <= timedelta(seconds=timeout_sec)
 
 
-@dataclass(frozen=True)
+@dataclass(frozen=True)#dataclass - декоратор створює шаблонні методи для класу
 class AuditEntry:
     """Запис журналу аудиту; __init__, __repr__ та __eq__ генерує @dataclass."""
 
@@ -157,7 +156,8 @@ class AuditLog:
     """Журнал подій автентифікації (паролі сюди не потрапляють)."""
 
     def __init__(self) -> None:
-        self.entries: list[AuditEntry] = []
+        self.entries: list[AuditEntry] = [] #пустий список в якому є записи AuditEntry
+
 
     def add_log(self, username: str, action: str) -> None:
         """Додати запис про дію користувача."""
@@ -182,7 +182,7 @@ _ACCOUNT_FIELDS: dict[str, type | tuple[type, ...]] = {
 }
 
 
-class UserAccount:
+class UserAccount:#
     """Обліковий запис: композиція User + Session + AuditLog."""
 
     def __init__(
@@ -248,6 +248,7 @@ def demo() -> None:
 
     _section("Користувач (пароль не показується)")
     print(user)
+    User._derive_hash("hjjkhk")
 
     _section("Вхід")
     print("Невірний пароль :", account.login("alice", "wrong-pass", "192.0.2.10"))

@@ -26,7 +26,7 @@ class RecordCreate(BaseModel):
 
     model_config = ConfigDict(str_strip_whitespace=True, extra="forbid")
 
-    code: str = Field(min_length=3, max_length=40)
+    code: str = Field(min_length=3, max_length=40) #задаємо правила в Pydantic
     title: str = Field(min_length=3, max_length=120)
     category_id: int = Field(gt=0)
     value: int = Field(ge=0, strict=True)
